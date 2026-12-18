@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #3e9b6f;
+  --color-primary-soft: #eaf6ef;
+  --color-primary-dark: #2a4f4b;
+  --color-ink: #1f2937;
+  --color-muted: #6b7280;
+  --color-line: #e5e7eb;
+  --color-page: #f9fafb;
+
+  --color-brand: #5b1a3f;
+  --color-brand-dark: #4a1433;
+
+  --color-stat-blue: #4f7cf7;
+  --color-stat-teal: #5bb39f;
+  --color-stat-orange: #f07a1a;
+  --color-stat-purple: #a24ef0;
+
+  --color-chart-revenue: #9b5cf0;
+  --color-present: #5fb784;
+  --color-absent: #d9534f;
+  --color-excused: #e3a33b;
+
+  --font-sans: var(--font-cairo), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+}
+
+@keyframes langSmoothA {
+  0% {
+    opacity: 0.25;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes langSmoothB {
+  0% {
+    opacity: 0.25;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes topSweepA {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  70% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+@keyframes topSweepB {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  70% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+.animate-lang-a {
+  animation: langSmoothA 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.animate-lang-b {
+  animation: langSmoothB 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.animate-sweep-a {
+  animation: topSweepA 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-sweep-b {
+  animation: topSweepB 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
