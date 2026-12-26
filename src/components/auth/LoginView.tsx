@@ -158,7 +158,7 @@ export function LoginView() {
 
           {/* Forgot password + Hint */}
           <div className="space-y-2.5">
-            <div className="flex justify-end">
+            <div className="flex justify-start">
               <button
                 type="button"
                 onClick={() => setShowForgotHint((prev) => !prev)}

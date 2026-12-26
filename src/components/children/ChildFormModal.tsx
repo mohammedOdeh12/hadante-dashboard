@@ -24,7 +24,17 @@ interface ChildFormModalProps {
   onSaved: () => void;
 }
 
-function extractParentOptions(payload: unknown): SelectOption[] {
+interface ParentNameInfo {
+  firstName: string;
+  lastName: string;
+}
+
+interface ParentsData {
+  options: SelectOption[];
+  byId: Record<string, ParentNameInfo>;
+}
+
+function extractParentsData(payload: unknown): ParentsData {
   let list: Record<string, unknown>[] = [];
 
   if (Array.isArray(payload)) {
@@ -39,24 +49,38 @@ function extractParentOptions(payload: unknown): SelectOption[] {
     }
   }
 
-  return list
-    .map((item): SelectOption | null => {
-      const id = item.id != null ? String(item.id) : "";
-      if (!id) return null;
+  const options: SelectOption[] = [];
+  const byId: Record<string, ParentNameInfo> = {};
 
-      const first = typeof item.firstName === "string" ? item.firstName.trim() : "";
-      const last = typeof item.lastName === "string" ? item.lastName.trim() : "";
-      const fullName = `${first} ${last}`.trim();
-      const name = fullName || (typeof item.name === "string" ? item.name.trim() : "") || `#${id}`;
-      const phone = typeof item.phone === "string" ? item.phone.trim() : "";
+  for (const item of list) {
+    const id = item.id != null ? String(item.id) : "";
+    if (!id) continue;
 
-      return {
-        value: id,
-        label: name,
-        subtitle: phone || undefined,
-      };
-    })
-    .filter((opt): opt is SelectOption => opt !== null);
+    const first = typeof item.firstName === "string" ? item.firstName.trim() : "";
+    const last = typeof item.lastName === "string" ? item.lastName.trim() : "";
+    const rawName = typeof item.name === "string" ? item.name.trim() : "";
+    const fullName = `${first} ${last}`.trim();
+    const name = fullName || rawName || `#${id}`;
+    const phone = typeof item.phone === "string" ? item.phone.trim() : "";
+
+    const nameParts = rawName ? rawName.split(/\s+/) : [];
+    const resolvedFirstName = first || (nameParts.length > 0 ? nameParts[0] : "");
+    const resolvedLastName =
+      last || (nameParts.length > 1 ? nameParts[nameParts.length - 1] : "");
+
+    options.push({
+      value: id,
+      label: name,
+      subtitle: phone || undefined,
+    });
+
+    byId[id] = {
+      firstName: resolvedFirstName,
+      lastName: resolvedLastName,
+    };
+  }
+
+  return { options, byId };
 }
 
 export function ChildFormModal({
@@ -69,6 +93,7 @@ export function ChildFormModal({
   const { lang } = useLanguage();
   const isArabic = lang === "ar";
   const isEdit = Boolean(child);
+  const initialParentId = child?.parent?.id ? String(child.parent.id) : "";
 
   const [firstName, setFirstName] = useState(child?.firstName ?? "");
   const [lastName, setLastName] = useState(child?.lastName ?? "");
@@ -76,18 +101,37 @@ export function ChildFormModal({
     child?.dateOfBirth ? String(child.dateOfBirth).slice(0, 10) : ""
   );
   const [gender, setGender] = useState(child?.gender ?? "");
-  const [parentId, setParentId] = useState(child?.parent?.id ? String(child.parent.id) : "");
+  const [parentId, setParentId] = useState(initialParentId);
   const [groupId, setGroupId] = useState(child?.group?.id ? String(child.group.id) : "");
   const [status, setStatus] = useState<ChildStatus>(child?.status ?? "active");
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const parentsQuery = useAsync(async () => {
-    if (!open) return [];
+  const parentsQuery = useAsync(async (): Promise<ParentsData> => {
+    if (!open) return { options: [], byId: {} };
     const res = await api.get<unknown>("/nursery/parents");
-    return extractParentOptions(res);
+    return extractParentsData(res);
   }, [open]);
+
+  function handleParentChange(nextParentId: string) {
+  setParentId(nextParentId);
+
+  const selectedParent = parentsQuery.data?.byId[nextParentId];
+  if (!selectedParent) return;
+
+  const parentFullName = [selectedParent.firstName, selectedParent.lastName]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(" ");
+
+  if (!isEdit || !lastName.trim() || nextParentId !== initialParentId) {
+    if (parentFullName || !isEdit) {
+      setLastName(parentFullName);
+    }
+  }
+}
+
 
   const genderOptions = useMemo<SelectOption[]>(
     () => [
@@ -230,8 +274,8 @@ export function ChildFormModal({
                     ? "تحديث معلومات الطفل والصف المرتبط به"
                     : "Update child information and assigned class"
                   : isArabic
-                    ? "أدخل بيانات الطفل الأساسية لربطه بولي الأمر والصف"
-                    : "Enter child details to link with parent and class"}
+                    ? "اختر ولي الأمر أولاً ليتعبّى اسم العائلة تلقائياً"
+                    : "Select the parent first to auto-fill the last name"}
               </p>
             </div>
           </div>
@@ -255,6 +299,30 @@ export function ChildFormModal({
         )}
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <div>
+            <label className="mb-1.5 block text-sm font-bold text-ink">
+              {isArabic ? "ولي الأمر *" : "Parent *"}
+            </label>
+            <SelectDropdown
+              value={parentId}
+              options={parentsQuery.data?.options ?? []}
+              onChange={handleParentChange}
+              disabled={parentsQuery.loading}
+              searchable
+              searchPlaceholder={isArabic ? "ابحث بالاسم أو رقم الهاتف..." : "Search by name or phone..."}
+              emptyText={isArabic ? "لا يوجد أولياء أمور مطابقون" : "No matching parents"}
+              placeholder={
+                parentsQuery.loading
+                  ? isArabic
+                    ? "جارٍ تحميل أولياء الأمور..."
+                    : "Loading parents..."
+                  : isArabic
+                    ? "اختر ولي الأمر..."
+                    : "Select parent..."
+              }
+            />
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-sm font-bold text-ink">
@@ -282,6 +350,11 @@ export function ChildFormModal({
                 placeholder={isArabic ? "مثال: محمود" : "e.g. Mahmoud"}
                 className="h-11 w-full rounded-xl border border-line bg-page px-3.5 text-sm outline-none transition-colors focus:border-primary focus:bg-white"
               />
+              <p className="mt-1 text-xs text-muted">
+                {isArabic
+                  ? "يُعبّأ تلقائياً عند اختيار ولي الأمر ويمكن تعديله"
+                  : "Auto-filled from selected parent (editable)"}
+              </p>
             </div>
           </div>
 
@@ -309,30 +382,6 @@ export function ChildFormModal({
                 placeholder={isArabic ? "اختر الجنس..." : "Select gender..."}
               />
             </div>
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-sm font-bold text-ink">
-              {isArabic ? "ولي الأمر *" : "Parent *"}
-            </label>
-            <SelectDropdown
-              value={parentId}
-              options={parentsQuery.data ?? []}
-              onChange={setParentId}
-              disabled={parentsQuery.loading}
-              searchable
-              searchPlaceholder={isArabic ? "ابحث بالاسم أو رقم الهاتف..." : "Search by name or phone..."}
-              emptyText={isArabic ? "لا يوجد أولياء أمور مطابقون" : "No matching parents"}
-              placeholder={
-                parentsQuery.loading
-                  ? isArabic
-                    ? "جارٍ تحميل أولياء الأمور..."
-                    : "Loading parents..."
-                  : isArabic
-                    ? "اختر ولي الأمر..."
-                    : "Select parent..."
-              }
-            />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">

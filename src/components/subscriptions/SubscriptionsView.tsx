@@ -9,6 +9,7 @@ import {
   Eye,
   Pencil,
   Plus,
+  Printer,
   Receipt,
   Trash2,
 } from "lucide-react";
@@ -25,6 +26,7 @@ import { SelectDropdown } from "@/components/ui/SelectDropdown";
 import { InvoiceFormModal } from "./InvoiceFormModal";
 import { QuickPayModal } from "./QuickPayModal";
 import { InvoiceDetailsModal } from "./InvoiceDetailsModal";
+import { printInvoice } from "./printInvoice";
 
 function getStatusBadge(status: InvoiceStatus, isArabic: boolean) {
   switch (status) {
@@ -155,8 +157,7 @@ export function SubscriptionsView() {
           className="flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-lg font-bold text-white shadow-md transition-colors hover:bg-primary/90 active:scale-95"
         >
           {isArabic ? "إصدار فاتورة" : "New Invoice"}
-                    <Plus className="size-5" />
-
+          <Plus className="size-5" />
         </button>
       </div>
 
@@ -393,6 +394,16 @@ export function SubscriptionsView() {
                             className="rounded-lg p-2 transition-colors hover:bg-page hover:text-ink"
                           >
                             <Eye className="size-4" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => printInvoice(inv, isArabic)}
+                            title={isArabic ? "طباعة الفاتورة" : "Print Invoice"}
+                            aria-label={isArabic ? "طباعة الفاتورة" : "Print Invoice"}
+                            className="rounded-lg p-2 transition-colors hover:bg-primary-soft hover:text-primary"
+                          >
+                            <Printer className="size-4" />
                           </button>
 
                           <button

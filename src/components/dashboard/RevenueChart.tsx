@@ -1,11 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useMemo, useState } from "react";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { formatMonth, formatNumber } from "@/i18n/format";
 import { useAsync } from "@/hooks/useAsync";
 import { dashboardService } from "@/services/dashboard.service";
+import { SelectDropdown, type SelectOption } from "@/components/ui/SelectDropdown";
 import { Card } from "./Card";
 import { LoadingBox } from "./LoadingBox";
 
@@ -17,6 +26,14 @@ export function RevenueChart() {
     [months],
   );
 
+  const monthOptions = useMemo<SelectOption[]>(
+    () => [
+      { value: "6", label: t.dashboard.revenue.last6Months },
+      { value: "12", label: t.dashboard.revenue.last12Months },
+    ],
+    [t.dashboard.revenue.last6Months, t.dashboard.revenue.last12Months],
+  );
+
   const chartData = (data ?? []).map((p) => ({
     label: formatMonth(p.month, lang),
     amount: p.amount,
@@ -26,14 +43,13 @@ export function RevenueChart() {
     <Card
       title={t.dashboard.revenue.title}
       action={
-        <select
-          value={months}
-          onChange={(e) => setMonths(Number(e.target.value))}
-          className="rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-primary"
-        >
-          <option value={6}>{t.dashboard.revenue.last6Months}</option>
-          <option value={12}>{t.dashboard.revenue.last12Months}</option>
-        </select>
+        <SelectDropdown
+          value={String(months)}
+          onChange={(val) => setMonths(Number(val))}
+          options={monthOptions}
+          className="min-w-40"
+          triggerClassName="h-10 bg-white text-sm font-semibold"
+        />
       }
     >
       <div dir="ltr" className="h-80">
